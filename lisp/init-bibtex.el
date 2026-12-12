@@ -1,4 +1,4 @@
-;;; init-bibtex.el --- Personal configuration
+;;; init-bibtex.el --- Personal configuration  -*- lexical-binding: t; -*-
 ;;; Commentary:
 ;;; Code:
 

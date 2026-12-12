@@ -41,7 +41,20 @@
 
 (when (maybe-require-package 'dimmer)
   (setq-default dimmer-fraction 0.15)
-  (add-hook 'after-init-hook 'dimmer-mode)
+
+  ;; FIX: Tell dimmer to darken window backgrounds instead of text foregrounds.
+  ;; This bypasses the foreground-color string parsing crash completely.
+  (setq-default dimmer-adjustment-mode :background)
+
+  ;; (Optional but recommended) Fall back to simple RGB color math if CIELAB is too slow
+  (setq-default dimmer-use-colorspace :rgb)
+
+  ;; Delay dimmer-mode until the frame and theme are fully realized
+  (add-hook 'window-setup-hook (lambda () (dimmer-mode 1)))
+
+  ;; Also handle Emacs daemon/emacsclient frame creation
+  (add-hook 'server-after-make-frame-hook (lambda (&rest _) (dimmer-mode 1)))
+
   (with-eval-after-load 'dimmer
     ;; TODO: file upstream as a PR
     (advice-add 'frame-set-background-mode :after (lambda (&rest args) (dimmer-process-all))))

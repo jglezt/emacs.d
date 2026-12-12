@@ -63,3 +63,4 @@ site-lisp/package/
 /lisp/init-local.el
 /org-roam.db
 /hackernews/
+/agent/
