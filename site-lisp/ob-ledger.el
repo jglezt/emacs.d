@@ -1,4 +1,4 @@
-;;; Workaround for the deprecation of ob-ledger
+;;; Workaround for the deprecation of ob-ledger  -*- lexical-binding: t; -*-
 ;;; https://github.com/jwiegley/org-mode/blob/master/lisp/ob-ledger.el
 
 (require 'ob)

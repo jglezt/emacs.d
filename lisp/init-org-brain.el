@@ -1,4 +1,4 @@
-;;; init-org-brain.el --- Personal configuration
+;;; init-org-brain.el --- Personal configuration  -*- lexical-binding: t; -*-
 ;;; Commentary:
 
 ;;; This knowledge repository is deprecated and should no longer be used
