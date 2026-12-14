@@ -165,5 +165,31 @@
 (require-package 'puppet-mode)
 (require 'puppet-mode)
 
+
+;;; Org-presentation
+(require-package 'org-present)
+(require 'org-present)
+
+(require-package 'visual-fill-column)
+(setq visual-fill-column-width 110
+      visual-fill-column-center-text t)
+
+(eval-after-load "org-present"
+  '(progn
+     (add-hook 'org-present-mode-hook
+               (lambda ()
+                 (org-present-big)
+                 (org-display-inline-images)
+                 (org-present-read-only)
+                 (visual-fill-column-mode 1)
+                 (visual-line-mode 1)))
+     (add-hook 'org-present-mode-quit-hook
+               (lambda ()
+                 (org-present-small)
+                 (org-remove-inline-images)
+                 (org-present-read-write)
+                 (visual-fill-column-mode 0)
+                 (visual-line-mode 0)))))
+
 (provide 'init-misc)
 ;;; init-misc.el ends here

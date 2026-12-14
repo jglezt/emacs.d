@@ -64,3 +64,5 @@ site-lisp/package/
 /org-roam.db
 /hackernews/
 /agent/
+*.eld
+/agent-recall/
