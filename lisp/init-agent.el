@@ -50,5 +50,95 @@
 ;;   :after agent-shell
 ;;   :bind (:map agent-shell-mode-map ("C-q" . agent-shell-workspace-toggle)))
 
+;; Ensure ~/.local/bin is on PATH and exec-path (for user-local tools like mmdc)
+(let ((local-bin (expand-file-name "~/.local/bin")))
+  (add-to-list 'exec-path local-bin)
+  (unless (member local-bin (split-string (or (getenv "PATH") "") path-separator))
+    (setenv "PATH" (concat local-bin path-separator (or (getenv "PATH") "")))))
+
+(defun local/ensure-nerd-icons-fonts ()
+  "Install `nerd-icons' fonts automatically if missing on macOS or Linux."
+  (interactive)
+  (unless noninteractive
+    (let* ((font-dir (cond
+                      (*is-a-mac*
+                       (expand-file-name "Library/Fonts" (getenv "HOME")))
+                      ((eq system-type 'gnu/linux)
+                       (expand-file-name
+                        "fonts"
+                        (or (getenv "XDG_DATA_HOME")
+                            (expand-file-name ".local/share" (getenv "HOME")))))))
+           (subdir (and (boundp 'nerd-icons-fonts-subdirectory)
+                        nerd-icons-fonts-subdirectory))
+           (dest (if (and font-dir subdir)
+                     (expand-file-name subdir font-dir)
+                   font-dir))
+           (font-names (if (boundp 'nerd-icons-font-names)
+                           nerd-icons-font-names
+                         '("NFM.ttf"))))
+      (when (and dest
+                 (not (seq-every-p (lambda (f)
+                                     (file-exists-p (expand-file-name f dest)))
+                                   font-names)))
+        (condition-case err
+            (nerd-icons-install-fonts t)
+          (error
+           (message "agent-ui: failed to auto-install nerd-icons fonts: %S" err)))))))
+
+(defun local/ensure-mermaid-cli ()
+  "Install Mermaid CLI (`mmdc') asynchronously if missing on macOS or Linux."
+  (interactive)
+  (unless (or noninteractive (executable-find "mmdc"))
+    (let* ((prefix (expand-file-name "~/.local"))
+           (puppeteer (expand-file-name
+                       "lib/node_modules/@mermaid-js/mermaid-cli/node_modules/.bin/puppeteer"
+                       prefix))
+           (npm-cmd (format "npm install -g --prefix %s @mermaid-js/mermaid-cli && %s browsers install chrome-headless-shell"
+                            (shell-quote-argument prefix)
+                            (shell-quote-argument puppeteer)))
+           (cmd (cond
+                 (*is-a-mac*
+                  (cond
+                   ((executable-find "npm") npm-cmd)
+                   ((executable-find "brew")
+                    (concat "eval \"$(brew shellenv)\" && brew install node && " npm-cmd))
+                   (t
+                    (message "agent-ui: install Homebrew or Node.js to auto-install mermaid-cli (mmdc)")
+                    nil)))
+                 ((eq system-type 'gnu/linux)
+                  (if (executable-find "npm")
+                      npm-cmd
+                    (message "agent-ui: npm not found; install nodejs/npm (e.g. 'sudo pacman -S nodejs npm' on CachyOS) to auto-install mermaid-cli (mmdc)")
+                    nil)))))
+      (when cmd
+        (message "agent-ui: installing mermaid-cli (mmdc) in background (see *agent-ui-install*)...")
+        (make-process
+         :name "agent-ui-install-mmdc"
+         :buffer "*agent-ui-install*"
+         :command (list (or (executable-find "bash") shell-file-name) "-c" cmd)
+         :sentinel (lambda (proc event)
+                     (when (memq (process-status proc) '(exit signal))
+                       (if (= (process-exit-status proc) 0)
+                           (message "agent-ui: mermaid-cli (mmdc) installed successfully")
+                         (message "agent-ui: mermaid-cli install failed (%s); see *agent-ui-install*"
+                                  (string-trim event))))))))))
+
+;; Visual canvas for coding agents (https://github.com/smyrgeorge/agent-ui)
+(require-package 'nerd-icons)
+(use-package nerd-icons
+  :config
+  (add-hook 'after-init-hook #'local/ensure-nerd-icons-fonts))
+
+(require-package 'vui)
+(use-package agent-ui
+  :vc (:url "https://github.com/smyrgeorge/agent-ui" :rev :newest)
+  :after agent-shell
+  :config
+  (require 'server)
+  (unless (server-running-p)
+    (server-start))
+  (agent-ui-mode 1)
+  (add-hook 'after-init-hook #'local/ensure-mermaid-cli))
+
 (provide 'init-agent)
 ;;; init-agent.el ends here
