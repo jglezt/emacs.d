@@ -50,5 +50,16 @@
 ;;   :after agent-shell
 ;;   :bind (:map agent-shell-mode-map ("C-q" . agent-shell-workspace-toggle)))
 
+;; Visual canvas for coding agents (https://github.com/smyrgeorge/agent-ui)
+(require-package 'vui)
+(use-package agent-ui
+  :vc (:url "https://github.com/smyrgeorge/agent-ui" :rev :newest)
+  :after agent-shell
+  :config
+  (require 'server)
+  (unless (server-running-p)
+    (server-start))
+  (agent-ui-mode 1))
+
 (provide 'init-agent)
 ;;; init-agent.el ends here
