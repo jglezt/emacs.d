@@ -140,5 +140,31 @@
   (agent-ui-mode 1)
   (add-hook 'after-init-hook #'local/ensure-mermaid-cli))
 
+;; Dashboard / landing page for agent-shell (https://github.com/wandersoncferreira/agent-shell-dashboard)
+(defun local/agent-shell-dashboard-transcript-dirs (dirs)
+  "Include centralized transcript dirs from `local/agent-shell-dot-subdir' in DIRS."
+  (let* ((base (locate-user-emacs-file ".agent-shell"))
+         (central (when (file-directory-p base)
+                    (seq-filter #'file-directory-p
+                                (cons (expand-file-name "transcripts/" base)
+                                      (mapcar (lambda (d) (expand-file-name "transcripts/" d))
+                                              (directory-files base t "\\`[^.]")))))))
+    (delete-dups (append dirs central))))
+
+(use-package agent-shell-dashboard
+  :vc (:url "https://github.com/wandersoncferreira/agent-shell-dashboard" :rev :newest)
+  :after agent-shell
+  :config
+  (setq agent-shell-dashboard-summary-command
+        (cond
+         (*is-a-mac*
+          '("claude" "-p" "--allowed-tools" ""))
+         ((and (eq system-type 'gnu/linux) (executable-find "agy"))
+          '("sh" "-c" "exec agy --model gemini-4-hydrogen-low --disable-slash-commands --print-timeout 60s -p=\"$(cat)\" 2>/dev/null"))
+         ((eq system-type 'gnu/linux)
+          '("agy"))))
+  (advice-add 'agent-shell-dashboard--transcript-dirs :filter-return
+              #'local/agent-shell-dashboard-transcript-dirs))
+
 (provide 'init-agent)
 ;;; init-agent.el ends here
