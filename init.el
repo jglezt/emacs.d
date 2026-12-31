@@ -152,6 +152,7 @@
 (require 'init-org-roam)
 (require 'init-go)
 (require 'init-org-gtd)
+(require 'init-alert)
 (require 'init-bibtex)
 (require 'init-org-brain)
 (require 'init-scala)
